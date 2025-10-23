@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3 uid="uid://bh7t762ykama"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_7dm0k"]
+
+[node name="Main" type="Node3D"]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.16765)
+
+[node name="PhysicsObject" type="PhysicsObject" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject"]
+mesh = SubResource("SphereMesh_7dm0k")
+
+[node name="GravityWell" type="GravityWell" parent="."]
+radius = 5.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.65257, 0)
+
+[node name="SphereCollider" type="SphereCollider" parent="GravityWell"]
+radius = 5.0
