@@ -1,5 +1,5 @@
 use godot::classes::Engine;
-use godot::obj::{NewGd, WithBaseField};
+use godot::obj::WithBaseField;
 use godot::prelude::*;
 struct ZeroGExtension;
 
@@ -62,35 +62,44 @@ impl PhysicsManager {
         self.gravity_wells.clear();
     }
     #[func]
-    fn update_node_positions(&mut self, delta: f64) {
-        //Remove objects
+    fn update_physics(&mut self, delta: f64) {
+
+        self.remove_objects();
+        
+        //Update Position
+        for index in 0..self.physics_objects.len() {
+            let obj = self.physics_objects.get(index).unwrap().bind();
+            let object_position = obj.base().get_global_position();
+
+            let gravity = self.calculate_total_gravity(object_position) * obj.get_gravity_affect() as f32;
+            let friction = obj.get_friction();
+
+            drop(obj);
+
+            let mut obj_mut = self.physics_objects.get_mut(index).unwrap().bind_mut();
+
+            obj_mut.velocity += gravity;
+            obj_mut.decrease_velocity(friction * delta);
+
+            let new_pos = object_position + obj_mut.get_velocity() * delta as f32;
+            obj_mut.base_mut().set_global_position(new_pos);
+        }
+    }
+
+    fn remove_objects(&mut self) {
         for id in &mut self.to_remove {
             if let Some(index) = self.physics_objects.iter().position(|value| value.bind().id == *id) {
                 self.physics_objects.swap_remove(index);
             }
         }
-        //Update Position
-        for obj in &mut self.physics_objects {
-            let object_position = obj.bind().base().get_global_position();
-            let mut object_bind = obj.bind_mut();
-            //gravity
-            let mut total_gravity = self.global_gravity;
-            for g in &self.gravity_wells {
-                total_gravity += -g.bind().get_gravity_at_pos(object_position);
-            }
-            object_bind.velocity += total_gravity;
-            //movement
-            let friction = object_bind.get_friction();
-            object_bind.decrease_velocity(friction * delta);
-            let vel = object_bind.velocity;
-            let new_pos = object_position + vel * delta as f32;
-            object_bind.base_mut().set_global_position(new_pos);
-        }
     }
 
-    #[func]
-    fn log_all(&self) {
-        println!("PO: {}, GW: {}", self.physics_objects.len(), self.gravity_wells.len());
+    fn calculate_total_gravity(&self, object_position: Vector3) -> Vector3 {
+        let mut total_gravity = self.get_global_gravity();
+        for gravity_well in &self.gravity_wells {
+            total_gravity += gravity_well.bind().get_gravity_at_pos(object_position);
+        }
+        return -total_gravity;
     }
 
     fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> i64 {
@@ -115,13 +124,12 @@ impl PhysicsManager {
     }
 }
 
-
 //PhysicsObject
 #[derive(GodotClass)]
 #[class(base=Node3D)]
 struct PhysicsObject {
     base: Base<Node3D>,
-    #[export]
+    #[var]
     velocity: Vector3,
     #[export]
     mass: f64,
@@ -131,6 +139,13 @@ struct PhysicsObject {
     max_velocity: Vector3,
     #[export]
     gravity_affect: f64,
+    #[export_group(name="Axis lock")]
+    #[export]
+    x_axis: bool,
+    #[export]
+    y_axis: bool,
+    #[export]
+    z_axis: bool,
     id: i64,
     //Axis lock missing
 }
@@ -139,7 +154,7 @@ struct PhysicsObject {
 impl INode3D for PhysicsObject {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self { base, velocity: Vector3::ZERO, mass: 1.0, friction: 0.0, max_velocity: Vector3::ZERO, gravity_affect: 1.0, id: 0 }
+        Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0, x_axis: false, y_axis: false, z_axis: false }
     }
 
     fn enter_tree(&mut self) {
@@ -168,32 +183,40 @@ impl PhysicsObject {
     #[func]
     fn decrease_velocity(&mut self, amount: f64) {
         if amount == 0.0 {return;}
-        self.velocity -= self.velocity.move_toward(Vector3{ x: 0.0, y: 0.0, z: 0.0}, amount as f32)
+        self.velocity = self.velocity.move_toward(Vector3{ x: 0.0, y: 0.0, z: 0.0}, amount as f32)
     }
 }
 
 //GravityWell
 #[derive(GodotClass)]
-#[class(base=Node3D)]
+#[class(tool, base=Node3D)]
 struct GravityWell {
     base: Base<Node3D>,
-    #[export]
+    #[export] #[var(get, set = set_radius)]
     radius: f64,
     #[export]
     gravity: f64,
+    #[export] #[var(get, set = set_color)]
+    gizmo_color: Color,
     id : i64,
 }
 
 #[godot_api]
 impl INode3D for GravityWell {
     fn init(base: Base<Node3D>) -> Self {
-        Self { base, radius: 1.0, gravity: 1.0, id: 0}
+        Self { base, radius: 1.0, gravity: 1.0, gizmo_color: Color{ r: 0.5, g: 0.0, b: 0.7, a: 0.1 }, id: 0}
     }
     fn enter_tree(&mut self) {
+        if Engine::singleton().is_editor_hint() {
+            return;
+        }
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         self.id = manager.bind_mut().add_gravity_well(self.to_gd());
     }
     fn exit_tree(&mut self) {
+        if Engine::singleton().is_editor_hint() {
+            return;
+        }
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         manager.bind_mut().remove(self.id);
     }
@@ -208,6 +231,19 @@ impl GravityWell {
             return (pos - self.base().get_global_position()).normalized_or_zero() * self.gravity as f32;
         }
     }
+
+    #[func]
+    pub fn set_radius(&mut self, value: f64) {
+        self.radius = value;
+        self.base_mut().update_gizmos();
+    }
+
+    #[func]
+    pub fn set_color(&mut self, value: Color)
+    {
+        self.gizmo_color = value;
+        self.base_mut().update_gizmos();
+    }
 }
 
 //SphereCollider
@@ -221,7 +257,7 @@ pub struct SphereCollider {
     solid: bool,
     #[export]
     is_static: bool,
-    #[export]
+    #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
     id: i64,
 }
@@ -230,7 +266,7 @@ pub struct SphereCollider {
 impl INode3D for SphereCollider {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self { base, radius: 1.0, solid: false, is_static: false, gizmo_color: Color{ r: 0.5, g: 0.0, b: 0.7, a: 0.1 }, id: 0 }
+        Self { base, radius: 1.0, solid: false, is_static: false, gizmo_color: Color{ r: 0.0, g: 0.4, b: 0.4, a: 0.1 }, id: 0 }
     }
 
     fn enter_tree(&mut self) {
@@ -255,6 +291,12 @@ impl SphereCollider {
     pub fn set_radius(&mut self, value: f64) {
         self.radius = value;
         self.base_mut().update_gizmos();
-        println!("set radius!");
+    }
+
+    #[func]
+    pub fn set_color(&mut self, value: Color)
+    {
+        self.gizmo_color = value;
+        self.base_mut().update_gizmos();
     }
 }

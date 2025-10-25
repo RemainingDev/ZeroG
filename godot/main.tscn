@@ -1,20 +1,39 @@
-[gd_scene load_steps=2 format=3 uid="uid://bh7t762ykama"]
+[gd_scene load_steps=5 format=3 uid="uid://bh7t762ykama"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7dm0k"]
+sky_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
+ground_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
+
+[sub_resource type="Sky" id="Sky_ig7tw"]
+sky_material = SubResource("ProceduralSkyMaterial_7dm0k")
+
+[sub_resource type="Environment" id="Environment_0xm2m"]
+background_mode = 2
+sky = SubResource("Sky_ig7tw")
+tonemap_mode = 2
+glow_enabled = true
 
 [sub_resource type="SphereMesh" id="SphereMesh_7dm0k"]
 
 [node name="Main" type="Node3D"]
 
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_0xm2m")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -0.500003, 0.749999, -0.43301, 0, 0, 0)
+shadow_enabled = true
+
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.16765)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76053, 6.22814)
 
-[node name="PhysicsObject" type="PhysicsObject" parent="."]
+[node name="PhysicsObject2" type="PhysicsObject" parent="."]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.937139, 0)
 mesh = SubResource("SphereMesh_7dm0k")
+skeleton = NodePath("")
 
 [node name="GravityWell" type="GravityWell" parent="."]
-radius = 5.0
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.65257, 0)
-
-[node name="SphereCollider" type="SphereCollider" parent="GravityWell"]
-radius = 5.0
+radius = 3.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4551283, 0)
