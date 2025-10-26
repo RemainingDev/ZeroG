@@ -50,15 +50,30 @@ impl INode3D for PhysicsObject {
 #[godot_api]
 impl PhysicsObject {
     #[func]
-    pub fn apply_force(&mut self, force: Vector3) {
-        let mass32 = self.mass as f32;
-        self.velocity.x += force.x / mass32;
-        self.velocity.y += force.y / mass32;
-        self.velocity.z += force.z / mass32;
+    pub fn apply_force(&mut self, force: Vector3, use_mass: bool) {
+        if use_mass {
+            self.velocity += force / self.mass as f32;
+        }
+        else {
+            self.velocity += force;
+        }
+        
+
         if (self.max_velocity != Vector3{x: 0.0, y: 0.0, z: 0.0}) {
             self.velocity = self.velocity.clamp(-self.max_velocity, self.max_velocity)
         }
+        
+        if self.x_axis {
+            self.velocity.x = 0.0;
+        }
+        if self.y_axis {
+            self.velocity.y = 0.0;
+        }
+        if self.z_axis {
+            self.velocity.z = 0.0;
+        }
     }
+    
     #[func]
     pub fn decrease_velocity(&mut self, amount: f64) {
         if amount == 0.0 {return;}

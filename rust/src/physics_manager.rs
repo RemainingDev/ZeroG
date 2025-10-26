@@ -37,19 +37,21 @@ impl PhysicsManager {
             let obj = self.physics_objects.get(index).unwrap().bind();
             let object_position = obj.base().get_global_position();
 
-            let gravity = self.calculate_total_gravity(object_position) * obj.get_gravity_affect() as f32;
+            let gravity = self.calculate_total_gravity(object_position, delta) * obj.get_gravity_affect() as f32;
             let friction = obj.get_friction();
-            let mass = obj.get_mass() as f32;
 
             drop(obj);
 
             let mut obj_mut = self.physics_objects.get_mut(index).unwrap().bind_mut();
 
-            obj_mut.apply_force(gravity * mass);//gravity is mass independent, apply_force uses mass -> multiply with mass first to negate this
+            obj_mut.apply_force(gravity, false);
             obj_mut.decrease_velocity(friction * delta);
 
             let new_pos = object_position + obj_mut.get_velocity() * delta as f32;
             obj_mut.base_mut().set_global_position(new_pos);
+
+            drop(obj_mut);
+            self.handle_collisions();
         }
     }
 
@@ -61,12 +63,72 @@ impl PhysicsManager {
         }
     }
 
-    fn calculate_total_gravity(&self, object_position: Vector3) -> Vector3 {
+    fn calculate_total_gravity(&self, object_position: Vector3, delta: f64) -> Vector3 {
         let mut total_gravity = self.get_global_gravity();
         for gravity_well in &self.gravity_wells {
-            total_gravity += gravity_well.bind().get_gravity_at_pos(object_position);
+            total_gravity += gravity_well.bind().get_gravity_at_pos(object_position) * delta as f32;
         }
         return -total_gravity;
+    }
+
+    fn handle_collisions(&mut self) {
+        for c1 in 0..self.collider.len() {
+            for c2 in 0..self.collider.len() {
+
+                if c1 == c2 { continue; }
+                let c1_static = self.collider.get(c1).unwrap().bind().get_is_static();
+                let c2_static = self.collider.get(c2).unwrap().bind().get_is_static();
+
+                if c1_static && c2_static { continue; }
+
+                let c1_bind = self.collider.get(c1).unwrap().bind();
+                let c2_bind = self.collider.get(c2).unwrap().bind();
+
+                let distance = c1_bind.base().get_global_position().distance_to(c2_bind.base().get_global_position());
+                let overlap: f32 = ((c1_bind.get_radius() + c2_bind.get_radius()) - distance as f64) as f32;
+
+                if overlap > 0.0 { //Collision
+                    self.collider.get(c1).unwrap().signals().on_collision().emit(self.collider.get(c2).unwrap());
+                    self.collider.get(c2).unwrap().signals().on_collision().emit(self.collider.get(c1).unwrap());
+
+                    if c1_bind.get_solid() && c2_bind.get_solid() {
+                        let c1_bounce = c1_bind.get_bounciness() as f32;
+                        let c2_bounce = c2_bind.get_bounciness() as f32;
+                        drop(c1_bind);
+                        drop(c2_bind);
+                        let axis = self.collider.get(c1).unwrap().get_global_position().direction_to(self.collider.get(c2).unwrap().get_global_position());
+
+                        if c1_static {
+                            //self.collider.get_mut(c2).unwrap().bind_mut().base_mut().set_global_position(c2_pos - axis * overlap);
+                            if let Some(mut po) = self.collider.get_mut(c2).unwrap().bind_mut().get_physics_object() {
+                                let position = po.get_global_position();
+                                po.set_global_position(position - axis * overlap);
+                                po.bind_mut().apply_force(axis * c1_bounce * 1.01, false);
+                            }
+                        }
+                        else if c2_static {
+                            if let Some(mut po) = self.collider.get_mut(c1).unwrap().bind_mut().get_physics_object() {
+                                let position = po.get_global_position();
+                                po.set_global_position(position - axis * overlap);
+                                po.bind_mut().apply_force(-axis * c2_bounce * 1.01, false);
+                            }
+                        }
+                        else {
+                            if let Some(mut po) = self.collider.get_mut(c1).unwrap().bind_mut().get_physics_object() {
+                                let position = po.get_global_position();
+                                po.set_global_position(position - axis * overlap / 2.0);
+                                po.bind_mut().apply_force(-axis * c1_bounce * 1.01, false);
+                            }
+                            if let Some(mut po) = self.collider.get_mut(c2).unwrap().bind_mut().get_physics_object() {
+                                let position = po.get_global_position();
+                                po.set_global_position(position + axis * overlap / 2.0);
+                                po.bind_mut().apply_force(axis * c2_bounce * 1.01, false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     pub fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> i64 {

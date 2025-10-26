@@ -1,4 +1,6 @@
-[gd_scene load_steps=5 format=3 uid="uid://bh7t762ykama"]
+[gd_scene load_steps=8 format=3 uid="uid://bh7t762ykama"]
+
+[ext_resource type="Script" uid="uid://c1sc3ihaadcvq" path="res://camera.gd" id="1_ig7tw"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7dm0k"]
 sky_horizon_color = Color(0.662243, 0.671743, 0.686743, 1)
@@ -13,7 +15,15 @@ sky = SubResource("Sky_ig7tw")
 tonemap_mode = 2
 glow_enabled = true
 
-[sub_resource type="SphereMesh" id="SphereMesh_7dm0k"]
+[sub_resource type="QuadMesh" id="QuadMesh_ig7tw"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0xm2m"]
+transparency = 1
+albedo_color = Color(0.29411766, 0.29411766, 0.29411766, 0.5529412)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ig7tw"]
+radius = 1.0
+height = 2.0
 
 [node name="Main" type="Node3D"]
 
@@ -25,15 +35,29 @@ transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -
 shadow_enabled = true
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76053, 6.22814)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76053, 16.958843)
+script = ExtResource("1_ig7tw")
 
-[node name="PhysicsObject2" type="PhysicsObject" parent="."]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.937139, 0)
-mesh = SubResource("SphereMesh_7dm0k")
-skeleton = NodePath("")
+[node name="BG" type="MeshInstance3D" parent="."]
+transform = Transform3D(15, 0, 0, 0, 15, 0, 0, 0, 15, 0, 0, 0)
+mesh = SubResource("QuadMesh_ig7tw")
+surface_material_override/0 = SubResource("StandardMaterial3D_0xm2m")
 
 [node name="GravityWell" type="GravityWell" parent="."]
-radius = 3.0
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4551283, 0)
+radius = 24.0
+
+[node name="PhysicsObject" type="PhysicsObject" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject"]
+mesh = SubResource("SphereMesh_ig7tw")
+
+[node name="SphereCollider" type="SphereCollider" parent="PhysicsObject"]
+
+[node name="PhysicsObject2" type="PhysicsObject" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PhysicsObject2"]
+mesh = SubResource("SphereMesh_ig7tw")
+
+[node name="SphereCollider" type="SphereCollider" parent="PhysicsObject2"]

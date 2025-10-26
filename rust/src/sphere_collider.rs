@@ -3,6 +3,7 @@ use godot::obj::WithBaseField;
 use godot::prelude::*;
 
 use crate::physics_manager::PhysicsManager;
+use crate::physics_object::{PhysicsObject};
 
 #[derive(GodotClass)]
 #[class(tool, base=Node3D)]
@@ -11,11 +12,15 @@ pub struct SphereCollider {
     #[export] #[var(get, set = set_radius)]
     radius: f64,
     #[export]
+    bounciness: f64,
+    #[export]
     solid: bool,
     #[export]
     is_static: bool,
     #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
+    #[var]
+    physics_object: Option<Gd<PhysicsObject>>,
     id: i64,
 }
 
@@ -23,7 +28,7 @@ pub struct SphereCollider {
 impl INode3D for SphereCollider {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self { base, radius: 1.0, solid: false, is_static: false, gizmo_color: Color{ r: 0.0, g: 0.4, b: 0.4, a: 0.1 }, id: 0 }
+        Self {base,radius:1.0,solid:true,is_static:false,gizmo_color:Color{r:0.0,g:0.4,b:0.4,a:0.1},id:0,physics_object:None, bounciness: 0.0 }
     }
 
     fn enter_tree(&mut self) {
@@ -32,6 +37,19 @@ impl INode3D for SphereCollider {
         }
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         self.id = manager.bind_mut().add_sphere_collider(self.to_gd());
+        //find possible Physicsobject parent
+        if let Some(parent) = self.base().get_parent() {
+            if let Ok(physics_obj) = parent.try_cast::<PhysicsObject>() {
+                self.physics_object = Some(physics_obj);
+            }else {
+                self.is_static = true;
+                self.physics_object = None;
+            }
+        }else {
+            self.is_static = true;
+            self.physics_object = None;
+        }
+        
     }
     fn exit_tree(&mut self) {
         if Engine::singleton().is_editor_hint() {
@@ -44,6 +62,10 @@ impl INode3D for SphereCollider {
 
 #[godot_api]
 impl SphereCollider {
+
+    #[signal]
+    pub fn on_collision(other: Gd<SphereCollider>);
+
     #[func]
     pub fn set_radius(&mut self, value: f64) {
         self.radius = value;
