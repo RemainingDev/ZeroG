@@ -55,6 +55,28 @@ impl PhysicsManager {
         }
     }
 
+    #[func]
+    fn simulate_trajectory_path(&self, start_position: Vector3, start_velocity: Vector3, prediction_time: f32, step: f32) -> Vec<Vector3> {
+        let mut positions: Vec<Vector3> = Vec::new();
+        let mut sim_pos: Vector3 = start_position;
+        let mut sim_vel: Vector3 = start_velocity;
+
+        let mut time_passed: f32 = 0.0;
+
+        while time_passed < prediction_time {
+            for g in &self.gravity_wells {
+                sim_vel += g.bind().get_gravity_at_pos(sim_pos) * step;
+            }
+
+            sim_pos += sim_vel * step;
+
+            positions.push(sim_pos);
+            time_passed += step;
+        }
+
+        return positions;
+    }
+
     fn remove_objects(&mut self) {
         for id in &mut self.to_remove {
             if let Some(index) = self.physics_objects.iter().position(|value| value.bind().id == *id) {
