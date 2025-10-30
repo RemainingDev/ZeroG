@@ -14,7 +14,7 @@ pub struct GravityWell {
     gravity: f64,
     #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
-    id : i64,
+    id : u16,
 }
 
 #[godot_api]

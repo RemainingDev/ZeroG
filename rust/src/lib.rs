@@ -9,6 +9,8 @@ pub mod physics_object;
 pub mod gravity_well;
 pub mod sphere_collider;
 
+pub mod grid;
+
 #[gdextension]
 unsafe impl ExtensionLibrary for ZeroGExtension {
     fn on_level_init(level: InitLevel) {

@@ -1,0 +1,62 @@
+[gd_scene load_steps=5 format=3 uid="uid://dm72pqwmihxc"]
+
+[ext_resource type="Script" uid="uid://d3acypihbo8st" path="res://benchmark.gd" id="1_3q80e"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_3q80e"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_vi1oj"]
+sky_material = SubResource("ProceduralSkyMaterial_3q80e")
+
+[sub_resource type="Environment" id="Environment_66wrb"]
+background_mode = 2
+sky = SubResource("Sky_vi1oj")
+tonemap_mode = 2
+
+[node name="Benchmark" type="Node3D"]
+script = ExtResource("1_3q80e")
+spawn_delay = 0.1
+use_spatial = true
+ball_amount = 288
+min_fps = 15.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_66wrb")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="FPS" type="Label" parent="."]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "FPS: 1000"
+
+[node name="Amount" type="Label" parent="."]
+offset_top = 23.0
+offset_right = 99.0
+offset_bottom = 46.0
+text = "Amount: 999"
+
+[node name="GravityWell" type="GravityWell" parent="."]
+radius = 7.0
+gravity = 2.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7179818, 0)
+
+[node name="GravityWell2" type="GravityWell" parent="."]
+radius = 7.0
+gravity = 2.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.249264, 4.2316856, 1.3438311)
+
+[node name="GravityWell3" type="GravityWell" parent="."]
+radius = 7.0
+gravity = 2.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5859075, 10.156647, 0)
+
+[node name="GravityWell4" type="GravityWell" parent="."]
+radius = 222.0
+gravity = 0.3
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
