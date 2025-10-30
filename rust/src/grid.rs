@@ -4,15 +4,13 @@ use godot::classes::class_macros::private::virtuals::Os::{Vector3, Vector3i};
 
 
 pub struct Grid {
-    grid_size: u16,
     cell_size: f32,
     cells: HashMap<Vector3i, Cell>,
 }
 
 impl Grid {
-    pub fn new(grid_size: u16, cell_size: f32) -> Self {
+    pub fn new(cell_size: f32) -> Self {
         Self { 
-            grid_size,
             cell_size,
             cells: HashMap::new(),
         }
@@ -44,14 +42,31 @@ impl Grid {
     pub fn get_colliders_from_position(&self, position: Vector3) -> Vec<u16> {
         let cell_option = self.get_cell_from_pos(position);
         let mut colliders: Vec<u16> = Vec::new();
-        if let Some(mut center_cell) = cell_option.0 {
+        if let Some(center_cell) = cell_option.0 {
             let neighbors = self.get_neighbors(cell_option.1);
             //Add all collider IDs of all cells into colliders
+            colliders = neighbors.iter()
+            //skip None
+            .filter_map(|option| *option)
+            .flat_map(|cell| cell.colliders.iter().cloned())
+            .chain(center_cell.colliders.iter().cloned())
+            .collect();
+        
         }
         return colliders;
     }
+
+    pub fn clear_grid(&mut self) {
+
+    }
 }
 
+
+impl Default for Grid {
+    fn default() -> Self {
+        Self { cell_size: 5.0, cells: Default::default() }
+    }
+}
 
 struct Cell {
     colliders: Vec<u16>
