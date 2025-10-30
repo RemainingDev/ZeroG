@@ -21,6 +21,7 @@ pub struct SphereCollider {
     gizmo_color: Color,
     #[var]
     physics_object: Option<Gd<PhysicsObject>>,
+    #[var]
     id: u16,
 }
 
