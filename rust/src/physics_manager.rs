@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use godot::obj::WithBaseField;
 use godot::prelude::*;
@@ -14,13 +14,12 @@ pub struct PhysicsManager {
     base: Base<Node>,
     #[var]
     global_gravity: Vector3,
-    physics_objects: Vec<Gd<PhysicsObject>>,
-    gravity_wells: Vec<Gd<GravityWell>>,
-    collider: Vec<Gd<SphereCollider>>,
+    physics_objects: HashMap<u16, Gd<PhysicsObject>>,
+    gravity_wells: HashMap<u16, Gd<GravityWell>>,
+    collider: HashMap<u16, Gd<SphereCollider>>,
     to_remove: Vec<u16>,
     id_count: u16,
     grid: Grid,
-    #[var]
     use_spatial_partitioning: bool,
 }
 
@@ -36,9 +35,10 @@ impl PhysicsManager {
     fn update_physics(&mut self, delta: f64) {
         self.remove_objects();
 
+        let keys: Vec<u16> = self.physics_objects.keys().cloned().collect();
         //Update Position
-        for index in 0..self.physics_objects.len() {
-            let obj = self.physics_objects.get(index).unwrap().bind();
+        for index in keys {
+            let obj = self.physics_objects.get(&index).unwrap().bind();
             let object_position = obj.base().get_global_position();
 
             let gravity = self.calculate_total_gravity(object_position, delta)
@@ -47,17 +47,23 @@ impl PhysicsManager {
 
             drop(obj);
 
-            let mut obj_mut = self.physics_objects.get_mut(index).unwrap().bind_mut();
+            let mut obj_mut = self.physics_objects.get_mut(&index).unwrap().bind_mut();
 
             obj_mut.apply_force(gravity, false);
             obj_mut.decrease_velocity(friction * delta);
 
             let new_pos = object_position + obj_mut.get_velocity() * delta as f32;
             obj_mut.base_mut().set_global_position(new_pos);
+            //TODO: Update grid 
+            if self.use_spatial_partitioning {
+                if let Some(coll_id) = obj_mut.collider_id {
+                    self.grid.move_collider(object_position, new_pos, coll_id);
+                }
+            }
 
             drop(obj_mut);
-            self.handle_collisions();
         }
+        self.handle_collisions();
     }
 
     #[func]
@@ -75,7 +81,7 @@ impl PhysicsManager {
         let mut time_passed: f32 = 0.0;
 
         while time_passed < prediction_time {
-            for g in &self.gravity_wells {
+            for g in self.gravity_wells.values() {
                 sim_vel += g.bind().get_gravity_at_pos(sim_pos) * step;
             }
 
@@ -89,58 +95,54 @@ impl PhysicsManager {
     }
 
     #[func]
-    fn set_up_grid(&mut self, cell_size: f32) {
-        self.grid.clear_grid();
+    fn start_spatial_partitioning(&mut self, cell_size: f32) {
         self.grid = Grid::new(cell_size);
+        for collider in &self.collider {
+            self.grid.add_collider(collider.1.get_global_position(), *collider.0);
+        }
+        self.use_spatial_partitioning = true
     }
 
     fn remove_objects(&mut self) {
-        for id in &mut self.to_remove {
-            if let Some(index) = self
-                .physics_objects
-                .iter()
-                .position(|value| value.bind().id == *id)
-            {
-                self.physics_objects.swap_remove(index);
+        for id in &self.to_remove {
+            self.physics_objects.remove(id);
+            self.gravity_wells.remove(id);
+            if let Some(collider) = self.collider.remove(id) {
+                if self.use_spatial_partitioning {
+                    self.grid.remove_collider(collider.get_global_position(), *id);
+                }
             }
         }
+        self.to_remove.clear();
     }
 
     fn calculate_total_gravity(&self, object_position: Vector3, delta: f64) -> Vector3 {
         let mut total_gravity = self.get_global_gravity();
-        for gravity_well in &self.gravity_wells {
+        for gravity_well in self.gravity_wells.values() {
             total_gravity += gravity_well.bind().get_gravity_at_pos(object_position) * delta as f32;
         }
         return -total_gravity;
     }
 
     fn handle_collisions(&mut self) {
-        for c1 in 0..self.collider.len() {
+        for c1 in self.collider.keys().cloned().collect::<Vec<u16>>() {
 
-            let collider_to_check: Vec<usize>;
+            let collider_to_check: Vec<u16>;
 
             if self.use_spatial_partitioning {
-
-                let collider_ids = self.grid.get_colliders_from_position(self.collider.get(c1).unwrap().get_global_position());
-                let id_set: HashSet<u16> = collider_ids.iter().cloned().collect();//For faster lookup
-
-                collider_to_check = self.collider.iter()
-                    .enumerate()
-                    .filter(|(_, collider)| id_set.contains(&collider.bind().get_id()))
-                    .map(|(i, _)| i)
-                    .collect();
+                collider_to_check = self.grid.get_colliders_from_position(self.collider.get(&c1).unwrap().get_global_position());
             }
             else {
-                collider_to_check = (0..self.collider.len()).collect();
+                collider_to_check = self.collider.keys().cloned().collect();
             }
 
             for c2 in collider_to_check {
-                self.handle_single_collision(c1, c2);
+                self.handle_single_collision(&c1, &c2);
             }
         }
     }
 
-    fn handle_single_collision(&mut self, c1: usize, c2: usize) {
+    fn handle_single_collision(&mut self, c1: &u16, c2: &u16) {
         if c1 == c2 {
             return;
         }
@@ -187,7 +189,7 @@ impl PhysicsManager {
                     .get(c1)
                     .unwrap()
                     .get_global_position()
-                    .direction_to(self.collider.get(c2).unwrap().get_global_position());
+                    .try_direction_to(self.collider.get(c2).unwrap().get_global_position()).unwrap_or(Vector3::ZERO);
 
                 if c1_static {
                     //self.collider.get_mut(c2).unwrap().bind_mut().base_mut().set_global_position(c2_pos - axis * overlap);
@@ -245,7 +247,7 @@ impl PhysicsManager {
 
     pub fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> u16 {
         self.id_count += 1;
-        self.physics_objects.push(obj);
+        self.physics_objects.insert(self.id_count, obj);
         self.id_count
     }
     pub fn remove(&mut self, id_to_remove: u16) {
@@ -254,13 +256,16 @@ impl PhysicsManager {
 
     pub fn add_gravity_well(&mut self, gravity_well: Gd<GravityWell>) -> u16 {
         self.id_count += 1;
-        self.gravity_wells.push(gravity_well);
+        self.gravity_wells.insert(self.id_count, gravity_well);
         self.id_count
     }
 
     pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> u16 {
         self.id_count += 1;
-        self.collider.push(sphere_coll);
+        if self.use_spatial_partitioning {
+            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.id_count);
+        }
+        self.collider.insert(self.id_count, sphere_coll);
         self.id_count
     }
 }

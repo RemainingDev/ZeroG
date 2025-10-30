@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use godot::classes::class_macros::private::virtuals::Os::{Vector3, Vector3i};
 
@@ -17,10 +17,7 @@ impl Grid {
     }
 
     fn get_cell_from_pos(&self, position: Vector3) -> (Option<&Cell>, Vector3i) {
-        let cell_id_x = position.x / self.cell_size;
-        let cell_id_y = position.y / self.cell_size;
-        let cell_id_z = position.z / self.cell_size;
-        let cell_pos = Vector3i { x: cell_id_x as i32, y: cell_id_y as i32, z: cell_id_z as i32};
+        let cell_pos = (position / self.cell_size).cast_int();
         (self.cells.get(&cell_pos), cell_pos )
     }
 
@@ -44,20 +41,63 @@ impl Grid {
         let mut colliders: Vec<u16> = Vec::new();
         if let Some(center_cell) = cell_option.0 {
             let neighbors = self.get_neighbors(cell_option.1);
-            //Add all collider IDs of all cells into colliders
-            colliders = neighbors.iter()
-            //skip None
-            .filter_map(|option| *option)
-            .flat_map(|cell| cell.colliders.iter().cloned())
-            .chain(center_cell.colliders.iter().cloned())
-            .collect();
+
+            for neighbor in neighbors {
+                if let Some(neighbor) = neighbor {
+                    colliders.append(&mut neighbor.get_colliders());
+                }
+            }
+            colliders.append(&mut center_cell.get_colliders());
         
         }
         return colliders;
     }
 
-    pub fn clear_grid(&mut self) {
+    pub fn add_collider(&mut self, position: Vector3, id: u16) {
+        let cell_id = (position / self.cell_size).cast_int();
+        if !self.cells.contains_key(&cell_id) {
+            self.create_cell(cell_id);
+        }
+        //SAFETY: safe because created above if doesn't exist
+        let cell = self.cells.get_mut(&cell_id).unwrap();
+        cell.add_collider(id);
+    }
 
+    pub fn remove_collider(&mut self, position: Vector3, id: u16) {
+        let cell_id = (position / self.cell_size).cast_int();
+        if let Some(cell) = self.cells.get_mut(&cell_id) {
+            
+            cell.remove_collider(&id);
+
+            if cell.is_empty() {
+                self.remove_cell(cell_id);
+            }
+        }
+    }
+
+    pub fn move_collider(&mut self, old_pos: Vector3, new_pos: Vector3, id: u16) {
+        let old_cell_id = old_pos.cast_int();
+        let new_cell_id = new_pos.cast_int();
+
+        if old_cell_id == new_cell_id {
+            return;
+        }
+
+        self.remove_collider(old_pos, id);
+        self.add_collider(new_pos, id);
+    }
+
+    fn create_cell(&mut self, cell_id: Vector3i) {
+        let cell = Cell::new();
+        self.cells.insert(cell_id, cell);
+    }
+
+    fn remove_cell(&mut self, cell_id: Vector3i) {
+        self.cells.remove(&cell_id);
+    }
+
+    pub fn clear_grid(&mut self) {
+        self.cells.clear();
     }
 }
 
@@ -69,5 +109,27 @@ impl Default for Grid {
 }
 
 struct Cell {
-    colliders: Vec<u16>
+    colliders: HashSet<u16>
 } 
+
+impl Cell {
+    pub fn new() -> Self {
+        Cell { colliders: HashSet::new() }
+    }
+
+    pub fn add_collider(&mut self, id: u16) {
+        self.colliders.insert(id);
+    }
+
+    pub fn remove_collider(&mut self, id: &u16) {
+        self.colliders.remove(id);
+    }
+
+    pub fn get_colliders(&self) -> Vec<u16> {
+        self.colliders.iter().cloned().collect()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.colliders.is_empty()
+    }
+}

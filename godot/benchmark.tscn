@@ -16,7 +16,10 @@ tonemap_mode = 2
 
 [node name="Benchmark" type="Node3D"]
 script = ExtResource("1_3q80e")
-ball_amount = 100
+spawn_delay = 0.1
+use_spatial = true
+ball_amount = 288
+min_fps = 15.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_66wrb")
@@ -49,7 +52,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.249264, 4.2316856, 1.343831
 [node name="GravityWell3" type="GravityWell" parent="."]
 radius = 7.0
 gravity = 2.0
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.594675, 10.156647, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5859075, 10.156647, 0)
+
+[node name="GravityWell4" type="GravityWell" parent="."]
+radius = 222.0
+gravity = 0.3
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)

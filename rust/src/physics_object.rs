@@ -26,6 +26,7 @@ pub struct PhysicsObject {
     #[export]
     z_axis: bool,
     pub id: u16,
+    pub collider_id: Option<u16>
     //Axis lock missing
 }
 
@@ -33,7 +34,7 @@ pub struct PhysicsObject {
 impl INode3D for PhysicsObject {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0, x_axis: false, y_axis: false, z_axis: false }
+        Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0,x_axis:false,y_axis:false,z_axis:false, collider_id: None }
     }
 
     fn enter_tree(&mut self) {

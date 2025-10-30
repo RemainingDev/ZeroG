@@ -40,7 +40,8 @@ impl INode3D for SphereCollider {
         self.id = manager.bind_mut().add_sphere_collider(self.to_gd());
         //find possible Physicsobject parent
         if let Some(parent) = self.base().get_parent() {
-            if let Ok(physics_obj) = parent.try_cast::<PhysicsObject>() {
+            if let Ok(mut physics_obj) = parent.try_cast::<PhysicsObject>() {
+                physics_obj.bind_mut().collider_id = Some(self.id);
                 self.physics_object = Some(physics_obj);
             }else {
                 self.is_static = true;
