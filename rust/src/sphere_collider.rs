@@ -21,7 +21,7 @@ pub struct SphereCollider {
     gizmo_color: Color,
     #[var]
     physics_object: Option<Gd<PhysicsObject>>,
-    id: i64,
+    id: u16,
 }
 
 #[godot_api]

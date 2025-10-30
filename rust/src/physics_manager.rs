@@ -14,8 +14,8 @@ pub struct PhysicsManager {
     physics_objects: Vec<Gd<PhysicsObject>>,
     gravity_wells: Vec<Gd<GravityWell>>,
     collider: Vec<Gd<SphereCollider>>,
-    to_remove: Vec<i64>,
-    id_count: i64,
+    to_remove: Vec<u16>,
+    id_count: u16,
 }
 
 #[godot_api]
@@ -153,22 +153,22 @@ impl PhysicsManager {
         }
     }
 
-    pub fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> i64 {
+    pub fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> u16 {
         self.id_count += 1;
         self.physics_objects.push(obj);
         self.id_count
     }
-    pub fn remove(&mut self, id_to_remove: i64) {
+    pub fn remove(&mut self, id_to_remove: u16) {
         self.to_remove.push(id_to_remove);
     }
 
-    pub fn add_gravity_well(&mut self, gravity_well: Gd<GravityWell>) -> i64{
+    pub fn add_gravity_well(&mut self, gravity_well: Gd<GravityWell>) -> u16{
         self.id_count += 1;
         self.gravity_wells.push(gravity_well);
         self.id_count
     }
 
-    pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> i64 {
+    pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> u16 {
         self.id_count += 1;
         self.collider.push(sphere_coll);
         self.id_count

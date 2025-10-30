@@ -25,7 +25,7 @@ pub struct PhysicsObject {
     y_axis: bool,
     #[export]
     z_axis: bool,
-    pub id: i64,
+    pub id: u16,
     //Axis lock missing
 }
 
