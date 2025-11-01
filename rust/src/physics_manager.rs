@@ -41,8 +41,7 @@ impl PhysicsManager {
             let obj = self.physics_objects.get(&index).unwrap().bind();
             let object_position = obj.base().get_global_position();
 
-            let gravity = self.calculate_total_gravity(object_position, delta)
-                * obj.get_gravity_affect() as f32;
+            let gravity = self.calculate_total_gravity(object_position) * delta as f32 * obj.get_gravity_affect() as f32;
             let friction = obj.get_friction();
 
             drop(obj);
@@ -94,6 +93,43 @@ impl PhysicsManager {
         return positions;
     }
 
+        #[func]
+    fn simulate_trajectory_path_rk4(
+        &self,
+        start_position: Vector3,
+        start_velocity: Vector3,
+        prediction_time: f32,
+        step: f32,
+    ) -> Vec<Vector3> {
+        let mut positions: Vec<Vector3> = Vec::new();
+        let mut sim_pos: Vector3 = start_position;
+        let mut sim_vel: Vector3 = start_velocity;
+        let mut time_passed: f32 = 0.0;
+
+        while time_passed < prediction_time {
+
+            let a1 = self.calculate_total_gravity(sim_pos);
+            let v1 = sim_vel;
+
+            let a2 = self.calculate_total_gravity(sim_pos + v1 * (step * 0.5));
+            let v2 = sim_vel + a1 * (step * 0.5);
+
+            let a3 = self.calculate_total_gravity(sim_pos + v2 * (step * 0.5));
+            let v3 = sim_vel + a2 * (step * 0.5);
+
+            let a4 = self.calculate_total_gravity(sim_pos + v3 * step);
+            let v4 = sim_vel + a3 * step;
+
+            sim_pos += (v1 + 2.0 * v2 + 2.0 * v3 + v4) * (step / 6.0);
+            sim_vel += (a1 + 2.0 * a2 + 2.0 * a3 + a4) * (step / 6.0);
+
+            positions.push(sim_pos);
+            time_passed += step;
+        }
+
+        return positions;
+    }
+
     #[func]
     fn start_spatial_partitioning(&mut self, cell_size: f32) {
         self.grid = Grid::new(cell_size);
@@ -116,10 +152,10 @@ impl PhysicsManager {
         self.to_remove.clear();
     }
 
-    fn calculate_total_gravity(&self, object_position: Vector3, delta: f64) -> Vector3 {
+    fn calculate_total_gravity(&self, object_position: Vector3) -> Vector3 {
         let mut total_gravity = self.get_global_gravity();
         for gravity_well in self.gravity_wells.values() {
-            total_gravity += gravity_well.bind().get_gravity_at_pos(object_position) * delta as f32;
+            total_gravity += gravity_well.bind().get_gravity_at_pos(object_position);
         }
         return -total_gravity;
     }
