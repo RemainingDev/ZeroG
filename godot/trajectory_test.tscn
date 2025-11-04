@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3 uid="uid://d1utvp8swib2q"]
+
+[ext_resource type="PackedScene" uid="uid://ct4mlui1chr34" path="res://player.tscn" id="2_tlntb"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_td2od"]
+inner_radius = 0.99
+
+[node name="TrajectoryTest" type="Node3D"]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3471746, 26.764317)
+fov = 90.0
+
+[node name="Player" parent="." instance=ExtResource("2_tlntb")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -16.005686, 0)
+thrust = 44.0
+boost = 122
+rotation_speed = 4
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 13.07863, 0)
+shadow_enabled = true
+
+[node name="GravityWell" type="GravityWell" parent="."]
+radius = 10.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GravityWell"]
+transform = Transform3D(10, 0, 0, 0, -4.371139e-07, -10, 0, 10, -4.371139e-07, 0, 0, 0)
+mesh = SubResource("TorusMesh_td2od")
+
+[node name="GravityWell2" type="GravityWell" parent="."]
+radius = 10.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.789492, 0, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GravityWell2"]
+transform = Transform3D(10, 0, 0, 0, -4.371139e-07, -10, 0, 10, -4.371139e-07, 0, 0, 0)
+mesh = SubResource("TorusMesh_td2od")
+
+[node name="GravityWell3" type="GravityWell" parent="."]
+radius = 10.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.284622, 4.116516, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GravityWell3"]
+transform = Transform3D(10, 0, 0, 0, -4.371139e-07, -10, 0, 10, -4.371139e-07, 0, 0, 0)
+mesh = SubResource("TorusMesh_td2od")

@@ -8,6 +8,7 @@ pub mod physics_manager;
 pub mod physics_object;
 pub mod gravity_well;
 pub mod sphere_collider;
+pub mod trajectory_predictor;
 
 pub mod grid;
 

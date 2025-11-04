@@ -15,8 +15,6 @@ pub struct SphereCollider {
     bounciness: f64,
     #[export]
     solid: bool,
-    #[export]
-    is_static: bool,
     #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
     #[var]
@@ -29,7 +27,15 @@ pub struct SphereCollider {
 impl INode3D for SphereCollider {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self {base,radius:1.0,solid:true,is_static:false,gizmo_color:Color{r:0.0,g:0.4,b:0.4,a:0.1},id:0,physics_object:None, bounciness: 0.0 }
+        Self {
+            base,
+            radius: 1.0,
+            solid: true,
+            gizmo_color: Color{r:0.0,g:0.4,b:0.4,a:0.1},
+            id: 0,
+            physics_object: None,
+            bounciness: 0.0 
+        }
     }
 
     fn enter_tree(&mut self) {
@@ -44,11 +50,9 @@ impl INode3D for SphereCollider {
                 physics_obj.bind_mut().collider_id = Some(self.id);
                 self.physics_object = Some(physics_obj);
             }else {
-                self.is_static = true;
                 self.physics_object = None;
             }
         }else {
-            self.is_static = true;
             self.physics_object = None;
         }
         
