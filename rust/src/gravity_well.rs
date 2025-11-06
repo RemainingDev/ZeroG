@@ -1,4 +1,5 @@
 use godot::classes::Engine;
+use godot::classes::notify::Node3DNotification;
 use godot::obj::WithBaseField;
 use godot::prelude::*;
 
@@ -29,12 +30,15 @@ impl INode3D for GravityWell {
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         self.id = manager.bind_mut().add_gravity_well(self.to_gd());
     }
-    fn exit_tree(&mut self) {
+    
+    fn on_notification(&mut self, notification: Node3DNotification) {
         if Engine::singleton().is_editor_hint() {
             return;
         }
-        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
-        manager.bind_mut().remove(self.id);
+        if notification == Node3DNotification::PREDELETE {
+            let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
+            manager.bind_mut().remove(self.id.clone());
+        }
     }
 }
 

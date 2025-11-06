@@ -145,11 +145,8 @@ impl PhysicsManager {
         for id in &self.to_remove {
             self.physics_objects.remove(id);
             self.gravity_wells.remove(id);
-            if let Some(collider) = self.collider.remove(id) {
-                if self.use_spatial_partitioning {
-                    self.grid.remove_collider(collider.get_global_position(), *id);
-                }
-            }
+            self.collider.remove(id);
+            println!("removed object: {}", id);
         }
         self.to_remove.clear();
     }
@@ -183,6 +180,13 @@ impl PhysicsManager {
     fn handle_single_collision(&mut self, c1: &u16, c2: &u16) {
         
         if c1 == c2 { return; }
+
+        if !self.collider.get(c1).is_some_and(|c| c.is_instance_valid() || c.is_queued_for_deletion()) {
+            return;
+        }
+        if !self.collider.get(c2).is_some_and(|c| c.is_instance_valid() || c.is_queued_for_deletion()) {
+            return;
+        }
 
         let c1_bind = self.collider.get(c1).unwrap().bind();
         let c2_bind = self.collider.get(c2).unwrap().bind();
@@ -263,6 +267,11 @@ impl PhysicsManager {
         self.id_count
     }
     pub fn remove(&mut self, id_to_remove: u16) {
+
+        if self.collider.contains_key(&id_to_remove) {
+            self.grid.remove_collider(id_to_remove);
+        }
+
         self.to_remove.push(id_to_remove);
     }
 
