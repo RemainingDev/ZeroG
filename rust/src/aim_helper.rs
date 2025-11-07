@@ -111,7 +111,7 @@ impl AimHelper {
         
         let mut step_size = 20.0;
 
-        for i in 0..iterations {
+        for _ in 0..iterations {
             let mut improved = false;
 
             for dir in  directions {
