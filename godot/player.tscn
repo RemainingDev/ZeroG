@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://ct4mlui1chr34"]
+[gd_scene load_steps=6 format=3 uid="uid://ct4mlui1chr34"]
 
 [ext_resource type="Script" uid="uid://bsae5884vhmfq" path="res://player.gd" id="1_4flbx"]
 [ext_resource type="Script" uid="uid://bt8tp3qicjhji" path="res://line_drawer.gd" id="2_onrkg"]
@@ -6,10 +6,6 @@
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i3pqv"]
 shading_mode = 0
 albedo_color = Color(0.7921569, 0, 0, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_onrkg"]
-shading_mode = 0
-albedo_color = Color(0.023529412, 0.80784315, 0.19215687, 1)
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_onrkg"]
 
@@ -21,15 +17,8 @@ z_axis = true
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 script = ExtResource("1_4flbx")
 prediction_line_mat_rk4 = SubResource("StandardMaterial3D_i3pqv")
-prediction_line_mat_euler = SubResource("StandardMaterial3D_onrkg")
-
-[node name="LineDrawerEuler" type="Node" parent="."]
-script = ExtResource("2_onrkg")
 
 [node name="LineDrawerRK4" type="Node" parent="."]
-script = ExtResource("2_onrkg")
-
-[node name="LineDrawerRK4_adaptive" type="Node" parent="."]
 script = ExtResource("2_onrkg")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]

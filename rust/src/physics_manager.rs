@@ -96,7 +96,7 @@ impl PhysicsManager {
     }
 
     #[func]
-    fn simulate_trajectory_path_rk4(
+    pub fn simulate_trajectory_path_rk4(
         &self,
         start_position: Vector3,
         start_velocity: Vector3,

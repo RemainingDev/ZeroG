@@ -6,10 +6,8 @@ class_name Player
 @export var rotation_speed = 2
 
 @onready var line_drawer_rk_4: LineDrawer = $LineDrawerRK4
-@onready var line_drawer_euler: LineDrawer = $LineDrawerEuler
 
 @export var prediction_line_mat_rk4: Material
-@export var prediction_line_mat_euler: Material
 var rotation_direction = 0.0
 
 func get_input(delta: float):
@@ -31,19 +29,5 @@ func _process(delta: float) -> void:
 
 func move_prediction():
 	if velocity == Vector3.ZERO: return
-
-	var predictor = TrajectoryPredictor.new()
-	predictor.start_prediction(global_position, Vector3.ZERO,25,0.1)
-	predictor.advance_prediction(10)
-	var positions_rk4 := PhysicsManager.simulate_trajectory_path_rk4(global_position, velocity, 25, 0.1)
-	var positions_euler := PhysicsManager.simulate_trajectory_path_euler(global_position, velocity, 25, 0.1)
-	for i in range(positions_euler.size()):
-		if (i == 0):
-			line_drawer_euler.draw_line(global_position, positions_euler[i], prediction_line_mat_euler)
-		else:
-			line_drawer_euler.draw_line(positions_euler[i - 1], positions_euler[i], prediction_line_mat_euler)
-	for i in range(positions_rk4.size()):
-		if (i == 0):
-			line_drawer_rk_4.draw_line(global_position, positions_rk4[i], prediction_line_mat_rk4)
-		else:
-			line_drawer_rk_4.draw_line(positions_rk4[i - 1], positions_rk4[i], prediction_line_mat_rk4)
+	PhysicsHelper.player_path = PhysicsManager.simulate_trajectory_path_rk4(global_position, velocity, 20, 0.1)
+	line_drawer_rk_4.draw_path(global_position, PhysicsHelper.player_path, prediction_line_mat_rk4)

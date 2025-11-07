@@ -25,3 +25,9 @@ func final_cleanup(mesh_instance: MeshInstance3D, persist_s: float):
 		mesh_instance.queue_free()
 	else:
 		return mesh_instance
+
+func draw_path(start_pos: Vector3, path: Array[Vector3], mat: Material = null, persitst_s = 1):
+	if path.size() <= 1: return
+	draw_line(start_pos, path[0], mat, persitst_s)
+	for i in range(1, path.size()):
+		draw_line(path[i - 1], path[i], mat, persitst_s)
