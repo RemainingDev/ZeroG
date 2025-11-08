@@ -203,6 +203,8 @@ impl PhysicsManager {
         self.collider.get(c1).unwrap().signals().on_collision().emit(self.collider.get(c2).unwrap());
         self.collider.get(c2).unwrap().signals().on_collision().emit(self.collider.get(c1).unwrap());
 
+        if !c1_bind.get_solid() || !c2_bind.get_solid() { return; }
+
         let axis = c1_pos.try_direction_to(c2_pos).unwrap_or(Vector3::ZERO).normalized_or_zero();
 
         let mut inv_mass_c1 = 0.0;
