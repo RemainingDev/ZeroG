@@ -176,7 +176,7 @@ impl PhysicsManager {
         }
     }
 
-    fn handle_single_collision(&mut self, c1: &u16, c2: &u16) {
+    fn handle_single_collision(&mut self, c1: &u16, c2: &u16) {//86 60
         
         if c1 == c2 { return; }
 
