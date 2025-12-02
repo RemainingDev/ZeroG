@@ -1,4 +1,5 @@
 use godot::classes::Engine;
+use godot::classes::notify::Node3DNotification;
 use godot::obj::WithBaseField;
 use godot::prelude::*;
 
@@ -15,8 +16,6 @@ pub struct SphereCollider {
     bounciness: f64,
     #[export]
     solid: bool,
-    #[export]
-    is_static: bool,
     #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
     #[var]
@@ -29,7 +28,15 @@ pub struct SphereCollider {
 impl INode3D for SphereCollider {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self {base,radius:1.0,solid:true,is_static:false,gizmo_color:Color{r:0.0,g:0.4,b:0.4,a:0.1},id:0,physics_object:None, bounciness: 0.0 }
+        Self {
+            base,
+            radius: 1.0,
+            solid: true,
+            gizmo_color: Color{r:0.0,g:0.4,b:0.4,a:0.1},
+            id: 0,
+            physics_object: None,
+            bounciness: 0.0 
+        }
     }
 
     fn enter_tree(&mut self) {
@@ -44,21 +51,22 @@ impl INode3D for SphereCollider {
                 physics_obj.bind_mut().collider_id = Some(self.id);
                 self.physics_object = Some(physics_obj);
             }else {
-                self.is_static = true;
                 self.physics_object = None;
             }
         }else {
-            self.is_static = true;
             self.physics_object = None;
         }
         
     }
-    fn exit_tree(&mut self) {
+
+    fn on_notification(&mut self, notification: Node3DNotification) {
         if Engine::singleton().is_editor_hint() {
             return;
         }
-        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
-        manager.bind_mut().remove(self.id);
+        if notification == Node3DNotification::PREDELETE {
+            let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
+            manager.bind_mut().remove(self.id.clone());
+        }
     }
 }
 

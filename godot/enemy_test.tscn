@@ -1,0 +1,83 @@
+[gd_scene load_steps=9 format=3 uid="uid://i1kbwa2bc4i8"]
+
+[ext_resource type="PackedScene" uid="uid://ct4mlui1chr34" path="res://player.tscn" id="1_tekfo"]
+[ext_resource type="PackedScene" uid="uid://cxknhqn6xd0ru" path="res://gravity_well.tscn" id="2_tegdf"]
+[ext_resource type="PackedScene" uid="uid://cdi472oeswv7b" path="res://enemy.tscn" id="3_5det1"]
+[ext_resource type="PackedScene" uid="uid://dujkpb04pm67r" path="res://bullet.tscn" id="4_o0qgm"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_tekfo"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_tegdf"]
+sky_material = SubResource("ProceduralSkyMaterial_tekfo")
+
+[sub_resource type="Environment" id="Environment_c6iok"]
+background_mode = 1
+background_color = Color(0.13319641, 0.13319641, 0.13319638, 1)
+sky = SubResource("Sky_tegdf")
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tegdf"]
+shading_mode = 0
+albedo_color = Color(0.7921569, 0, 0, 1)
+
+[node name="EnemyTest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_c6iok")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.24999999, 0.47549328, -0.86785614, 0.14398566, 0.15461643, 0.24356857, 0.95748013, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("1_tekfo")]
+mass = 15.0
+thrust = 20.0
+boost = 40
+rotation_speed = 3
+prediction_line_mat_rk4 = SubResource("StandardMaterial3D_tegdf")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.2497454)
+projection = 1
+size = 25.0
+
+[node name="GravityWell" parent="." instance=ExtResource("2_tegdf")]
+gravity = 5.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.638176, 0, 0)
+
+[node name="Enemy" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_5det1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.217106, 0, 0)
+bullet = ExtResource("4_o0qgm")
+cooldown = 5.0
+bullet_speed = 8.0
+player = NodePath("../Player")
+
+[node name="Enemy2" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_5det1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.217106, 8.585157, 0)
+bullet = ExtResource("4_o0qgm")
+cooldown = 5.0
+bullet_speed = 8.0
+player = NodePath("../Player")
+
+[node name="Enemy3" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_5det1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.29787, 8.585157, 0)
+bullet = ExtResource("4_o0qgm")
+cooldown = 5.0
+bullet_speed = 8.0
+player = NodePath("../Player")
+
+[node name="Enemy4" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_5det1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.29787, -5.4338264, 0)
+bullet = ExtResource("4_o0qgm")
+cooldown = 5.0
+bullet_speed = 8.0
+player = NodePath("../Player")
+
+[node name="Enemy5" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_5det1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.29787, 1.9210873, 0)
+bullet = ExtResource("4_o0qgm")
+cooldown = 5.0
+bullet_speed = 8.0
+player = NodePath("../Player")

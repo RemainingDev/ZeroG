@@ -1,4 +1,5 @@
 use godot::classes::Engine;
+use godot::classes::notify::Node3DNotification;
 use godot::obj::WithBaseField;
 use godot::prelude::*;
 
@@ -10,8 +11,10 @@ pub struct PhysicsObject {
     base: Base<Node3D>,
     #[var]
     velocity: Vector3,
-    #[export]
+    #[export] #[var(get, set = set_mass)]
     mass: f64,
+    #[var]
+    inv_mass: f64,
     #[export]
     friction: f64,
     #[export]
@@ -34,17 +37,20 @@ pub struct PhysicsObject {
 impl INode3D for PhysicsObject {
 
     fn init(base: Base<Node3D>) -> Self {
-        Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0,x_axis:false,y_axis:false,z_axis:false, collider_id: None }
+        Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0,x_axis:false,y_axis:false,z_axis:false,collider_id:None, inv_mass: 1.0 }
     }
 
     fn enter_tree(&mut self) {
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         self.id = manager.bind_mut().add_physics_object(self.to_gd());
-
+        self.set_mass(self.mass);
     }
-    fn exit_tree(&mut self) {
-        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
-        manager.bind_mut().remove(self.id.clone());
+
+    fn on_notification(&mut self, notification: Node3DNotification) {
+        if notification == Node3DNotification::PREDELETE {
+            let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
+            manager.bind_mut().remove(self.id.clone());
+        }
     }
 }
 
@@ -79,5 +85,11 @@ impl PhysicsObject {
     pub fn decrease_velocity(&mut self, amount: f64) {
         if amount == 0.0 {return;}
         self.velocity = self.velocity.move_toward(Vector3{ x: 0.0, y: 0.0, z: 0.0}, amount as f32)
+    }
+
+    #[func]
+    pub fn set_mass(&mut self, value: f64) {
+        self.mass = value;
+        self.inv_mass = if self.mass > 0.0 { 1.0 / self.mass } else { 0.0 }
     }
 }

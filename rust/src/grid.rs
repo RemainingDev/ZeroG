@@ -63,7 +63,7 @@ impl Grid {
         cell.add_collider(id);
     }
 
-    pub fn remove_collider(&mut self, position: Vector3, id: u16) {
+    pub fn remove_collider_with_position(&mut self, position: Vector3, id: u16) {
         let cell_id = (position / self.cell_size).cast_int();
         if let Some(cell) = self.cells.get_mut(&cell_id) {
             
@@ -75,6 +75,28 @@ impl Grid {
         }
     }
 
+    pub fn remove_collider(&mut self, id: u16) {
+
+        if let Some(cell_id) = self.find_cell_of_collider(id) {
+            
+            let cell = self.cells.get_mut(&cell_id).unwrap();
+            cell.remove_collider(&id);
+
+            if cell.is_empty() {
+                self.remove_cell(cell_id);
+            }
+        }
+    }
+
+    pub fn find_cell_of_collider(&self, id: u16) -> Option<Vector3i> {
+        for cell in &self.cells {
+            if cell.1.colliders.contains(&id) {
+                return Some(*cell.0);
+            }
+        }
+        None
+    }
+
     pub fn move_collider(&mut self, old_pos: Vector3, new_pos: Vector3, id: u16) {
         let old_cell_id = old_pos.cast_int();
         let new_cell_id = new_pos.cast_int();
@@ -83,7 +105,7 @@ impl Grid {
             return;
         }
 
-        self.remove_collider(old_pos, id);
+        self.remove_collider_with_position(old_pos, id);
         self.add_collider(new_pos, id);
     }
 
