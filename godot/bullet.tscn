@@ -1,9 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://dujkpb04pm67r"]
-
-[sub_resource type="SphereMesh" id="SphereMesh_rtl8c"]
-
-[node name="Bullet" type="PhysicsObject"]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0)
-mesh = SubResource("SphereMesh_rtl8c")

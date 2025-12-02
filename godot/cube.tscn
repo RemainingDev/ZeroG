@@ -1,8 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://bbs0y82mxtsdr"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_xc3wn"]
-
-[node name="Cube" type="PhysicsObject"]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-mesh = SubResource("BoxMesh_xc3wn")
