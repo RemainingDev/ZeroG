@@ -20,7 +20,7 @@ impl INode for AimHelper {
 #[godot_api]
 impl AimHelper {
     #[func]
-    pub fn get_direction_hill_climb(&self, target_path: Vec<Vector3>, shoot_pos: Vector3, bullet_speed: f32, bullet_life: f32, iterations: i64, try_threshold: f32) -> Vector3 {
+    pub fn get_direction_hill_climb(&self, target_path: Vec<Vector3>, shoot_pos: Vector3, bullet_speed: f32, bullet_life: f32, iterations: i64, return_threshold: f32, try_threshold: f32) -> Vector3 {
         if target_path.len() <= 2 {
             return shoot_pos.direction_to(*target_path.get(0).unwrap());
         }
@@ -49,7 +49,7 @@ impl AimHelper {
 
                 let error = self.compare_trajectories(&manager.bind().simulate_trajectory_path_rk4(shoot_pos, test_dir * bullet_speed, bullet_life, 0.1, 0.1), &target_path, 0.2);
                 
-                if error <= try_threshold {
+                if error <= return_threshold {
                     return test_dir;
                 }
                 if error < best_error {

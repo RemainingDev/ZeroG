@@ -104,9 +104,11 @@ impl PhysicsManager {
         min_dst: f32
     ) -> Vec<Vector3> {
         let mut positions: Vec<Vector3> = Vec::new();
+        positions.push(start_position);
         let mut sim_pos: Vector3 = start_position;
         let mut sim_vel: Vector3 = start_velocity;
         let mut time_passed: f32 = 0.0;
+        let mut unrecorded_movement: f32 = 0.0;
 
         while time_passed < prediction_time {
 
@@ -127,8 +129,10 @@ impl PhysicsManager {
             sim_pos += pos_delta;
             sim_vel += (a1 + 2.0 * a2 + 2.0 * a3 + a4) * (step / 6.0);
 
-            if pos_delta.length_squared() >= min_dst*min_dst {
+            unrecorded_movement += pos_delta.length_squared();
+            if unrecorded_movement >= min_dst*min_dst {
                 positions.push(sim_pos);
+                unrecorded_movement = 0.0;
             }
 
             time_passed += step;
@@ -248,7 +252,6 @@ impl PhysicsManager {
             c1_impulse = -impulse * inv_mass_c1 as f32;
             c2_impulse =  impulse * inv_mass_c2 as f32;
         }
-
 
         drop(c1_bind);
         drop(c2_bind);
