@@ -101,6 +101,7 @@ impl PhysicsManager {
         start_velocity: Vector3,
         prediction_time: f32,
         step: f32,
+        min_dst: f32
     ) -> Vec<Vector3> {
         let mut positions: Vec<Vector3> = Vec::new();
         let mut sim_pos: Vector3 = start_position;
@@ -121,10 +122,15 @@ impl PhysicsManager {
             let a4 = self.calculate_total_gravity(sim_pos + v3 * step);
             let v4 = sim_vel + a3 * step;
 
-            sim_pos += (v1 + 2.0 * v2 + 2.0 * v3 + v4) * (step / 6.0);
+            let pos_delta = (v1 + 2.0 * v2 + 2.0 * v3 + v4) * (step / 6.0);
+
+            sim_pos += pos_delta;
             sim_vel += (a1 + 2.0 * a2 + 2.0 * a3 + a4) * (step / 6.0);
 
-            positions.push(sim_pos);
+            if pos_delta.length_squared() >= min_dst*min_dst {
+                positions.push(sim_pos);
+            }
+
             time_passed += step;
         }
 

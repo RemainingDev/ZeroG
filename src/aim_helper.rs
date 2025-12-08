@@ -27,7 +27,7 @@ impl AimHelper {
         
         let manager = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         let mut best_direction = (*target_path.get(target_path.len() / 2).unwrap() - shoot_pos).normalized();
-        let mut best_error = self.compare_trajectories(&manager.bind().simulate_trajectory_path_rk4(shoot_pos, best_direction * bullet_speed, bullet_life, 0.1), &target_path, 0.2);
+        let mut best_error = self.compare_trajectories(&manager.bind().simulate_trajectory_path_rk4(shoot_pos, best_direction * bullet_speed, bullet_life, 0.1, 0.1), &target_path, 0.2);
 
         let directions = [
             Vector3::new(1.0, 0.0, 0.0), 
@@ -47,7 +47,7 @@ impl AimHelper {
             for dir in  directions {
                 let test_dir = (best_direction + dir * step_size).normalized();
 
-                let error = self.compare_trajectories(&manager.bind().simulate_trajectory_path_rk4(shoot_pos, test_dir * bullet_speed, bullet_life, 0.1), &target_path, 0.2);
+                let error = self.compare_trajectories(&manager.bind().simulate_trajectory_path_rk4(shoot_pos, test_dir * bullet_speed, bullet_life, 0.1, 0.1), &target_path, 0.2);
                 
                 if error <= try_threshold {
                     return test_dir;
