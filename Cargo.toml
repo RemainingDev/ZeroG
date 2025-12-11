@@ -1,5 +1,5 @@
 [package]
-name = "rust" # Part of dynamic library name; we use {YourCrate} placeholder.
+name = "zero_g" # Part of dynamic library name; we use {YourCrate} placeholder.
 version = "0.1.0"     # You can leave version and edition as-is for now.
 edition = "2021"
 

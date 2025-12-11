@@ -102,7 +102,8 @@ impl PhysicsManager {
         prediction_time: f32,
         step: f32,
         min_dst: f32,
-        use_collision: bool
+        use_collision: bool,
+        collision_radius: f32,
     ) -> Vec<Vector3> {
         let mut positions: Vec<Vector3> = Vec::new();
         positions.push(start_position);
@@ -126,6 +127,7 @@ impl PhysicsManager {
             let v4 = sim_vel + a3 * step;
 
             let pos_delta = (v1 + 2.0 * v2 + 2.0 * v3 + v4) * (step / 6.0);
+            
 
             sim_pos += pos_delta;
             sim_vel += (a1 + 2.0 * a2 + 2.0 * a3 + a4) * (step / 6.0);
@@ -136,25 +138,31 @@ impl PhysicsManager {
                 unrecorded_movement = 0.0;
             }
 
-            if use_collision {
+            if use_collision && self.use_spatial_partitioning {
 
                 let colliders = self.grid.get_colliders_from_position(sim_pos);
-
                 for c in colliders {
-                    let collider = self.collider.get(&c).unwrap().bind();
-                    if collider.get_physics_object().is_some() {
+
+                    if let Some(collider) = self.collider.get(&c) {
+
+                        if !collider.is_instance_valid(){
+                            continue;
+                        }
+
+                        let collider = collider.bind();
+                        if collider.get_physics_object().is_some() {
                         //not static
                         continue;
-                    }
-                    let r = collider.get_radius() as f32;
-                    if (sim_pos - collider.base().get_position()).length_squared() <= r * r {
-                        //Collision
-                        positions.push(sim_pos);
-                        positions.push(sim_pos);
-                        return positions;
+                        }
+                        let radius = collider.get_radius() as f32;
+                        if (sim_pos - collider.base().get_global_position()).length_squared() <= (radius + collision_radius) * (radius + collision_radius) {
+                            //Collision
+                            positions.push(sim_pos);
+                            positions.push(sim_pos);
+                            return positions;
+                        }
                     }
                 }
-
             }
 
             time_passed += step;
