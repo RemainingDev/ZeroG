@@ -101,7 +101,8 @@ impl PhysicsManager {
         start_velocity: Vector3,
         prediction_time: f32,
         step: f32,
-        min_dst: f32
+        min_dst: f32,
+        use_collision: bool
     ) -> Vec<Vector3> {
         let mut positions: Vec<Vector3> = Vec::new();
         positions.push(start_position);
@@ -133,6 +134,27 @@ impl PhysicsManager {
             if unrecorded_movement >= min_dst*min_dst {
                 positions.push(sim_pos);
                 unrecorded_movement = 0.0;
+            }
+
+            if use_collision {
+
+                let colliders = self.grid.get_colliders_from_position(sim_pos);
+
+                for c in colliders {
+                    let collider = self.collider.get(&c).unwrap().bind();
+                    if collider.get_physics_object().is_some() {
+                        //not static
+                        continue;
+                    }
+                    let r = collider.get_radius() as f32;
+                    if (sim_pos - collider.base().get_position()).length_squared() <= r * r {
+                        //Collision
+                        positions.push(sim_pos);
+                        positions.push(sim_pos);
+                        return positions;
+                    }
+                }
+
             }
 
             time_passed += step;
