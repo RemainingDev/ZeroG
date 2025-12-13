@@ -9,7 +9,7 @@ use crate::physics_manager::PhysicsManager;
 #[class(base=Node3D)]
 pub struct PhysicsObject {
     base: Base<Node3D>,
-    #[var]
+    #[export]
     velocity: Vector3,
     #[export] #[var(get, set = set_mass)]
     mass: f64,
@@ -40,13 +40,12 @@ impl INode3D for PhysicsObject {
         Self {base,velocity:Vector3::ZERO,mass:1.0,friction:0.0,max_velocity:Vector3::ZERO,gravity_affect:1.0,id:0,x_axis:false,y_axis:false,z_axis:false,collider_id:None, inv_mass: 1.0 }
     }
 
-    fn enter_tree(&mut self) {
-        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
-        self.id = manager.bind_mut().add_physics_object(self.to_gd());
-        self.set_mass(self.mass);
-    }
-
     fn on_notification(&mut self, notification: Node3DNotification) {
+
+        if notification == Node3DNotification::ENTER_TREE {
+            self.register_to_manager();
+        }
+
         if notification == Node3DNotification::PREDELETE {
             let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
             manager.bind_mut().remove(self.id.clone());
@@ -91,5 +90,11 @@ impl PhysicsObject {
     pub fn set_mass(&mut self, value: f64) {
         self.mass = value;
         self.inv_mass = if self.mass > 0.0 { 1.0 / self.mass } else { 0.0 }
+    }
+
+    fn register_to_manager(&mut self) {
+        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
+        self.id = manager.bind_mut().add_physics_object(self.to_gd());
+        self.set_mass(self.mass);
     }
 }

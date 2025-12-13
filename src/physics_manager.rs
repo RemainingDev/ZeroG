@@ -128,7 +128,8 @@ impl PhysicsManager {
 
             let pos_delta = (v1 + 2.0 * v2 + 2.0 * v3 + v4) * (step / 6.0);
             
-
+            let old_pos = sim_pos;
+            
             sim_pos += pos_delta;
             sim_vel += (a1 + 2.0 * a2 + 2.0 * a3 + a4) * (step / 6.0);
 
@@ -154,11 +155,21 @@ impl PhysicsManager {
                         //not static
                         continue;
                         }
-                        let radius = collider.get_radius() as f32;
-                        if (sim_pos - collider.base().get_global_position()).length_squared() <= (radius + collision_radius) * (radius + collision_radius) {
-                            //Collision
-                            positions.push(sim_pos);
-                            positions.push(sim_pos);
+
+                        let collider_pos = collider.base().get_global_position();
+                        let r = collider.get_radius() as f32 + collision_radius;
+
+                        let segment = sim_pos - old_pos;
+                        let seg_lenght2 = segment.length_squared();
+
+                        let t = ((collider_pos - old_pos).dot(segment) / seg_lenght2).clamp( 0.0,1.0);
+                        let closest = old_pos + segment * t;
+                        let dist2 = (closest - collider_pos).length_squared();
+                        if dist2 <= r*r {
+
+                            let hit_pos = old_pos + segment * t;
+                            positions.push(hit_pos);
+                            positions.push(hit_pos);
                             return positions;
                         }
                     }
@@ -230,6 +241,15 @@ impl PhysicsManager {
         let c1_bind = self.collider.get(c1).unwrap().bind();
         let c2_bind = self.collider.get(c2).unwrap().bind();
 
+        if !PhysicsManager::can_collide_with(
+            c1_bind.get_collision_layer(),
+            c1_bind.get_collision_mask(), 
+            c2_bind.get_collision_layer(), 
+            c2_bind.get_collision_mask()
+        ) {
+            return;
+        }
+
         let c1_pos = c1_bind.base().get_global_position(); 
         let c2_pos = c2_bind.base().get_global_position();
 
@@ -289,16 +309,20 @@ impl PhysicsManager {
         if let Some(mut po_mut) = self.collider.get_mut(c1).unwrap().bind_mut().get_physics_object() {
             let pos = po_mut.get_global_position();
             po_mut.bind_mut().base_mut().set_position(pos - axis * overlap);
-            //po_mut.bind_mut().set_velocity(Vector3::ZERO);
             po_mut.bind_mut().apply_force(c1_impulse, false);
         }
         if let Some(mut po_mut) = self.collider.get_mut(c2).unwrap().bind_mut().get_physics_object() {
             let pos = po_mut.get_global_position();
             po_mut.bind_mut().base_mut().set_position(pos + axis * overlap);
-            //po_mut.bind_mut().set_velocity(Vector3::ZERO);
             po_mut.bind_mut().apply_force(c2_impulse, false);
         }
 
+    }
+
+    #[inline]
+    pub fn can_collide_with(a_layer: u32, a_mask: u32, b_layer: u32, b_mask: u32) -> bool {
+        (a_layer & b_mask) != 0 &&
+        (b_layer & a_mask) != 0
     }
 
     pub fn add_physics_object(&mut self, obj: Gd<PhysicsObject>) -> u16 {

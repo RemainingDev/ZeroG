@@ -18,6 +18,10 @@ pub struct SphereCollider {
     solid: bool,
     #[export] #[var(get, set = set_color)]
     gizmo_color: Color,
+    #[export(flags_3d_physics)]
+    collision_layer: u32,
+    #[export(flags_3d_physics)]
+    collision_mask: u32,
     #[var]
     physics_object: Option<Gd<PhysicsObject>>,
     #[var]
@@ -35,7 +39,9 @@ impl INode3D for SphereCollider {
             gizmo_color: Color{r:0.0,g:0.4,b:0.4,a:0.1},
             id: 0,
             physics_object: None,
-            bounciness: 0.0 
+            bounciness: 0.0,
+            collision_layer: 1,
+            collision_mask: 1,
         }
     }
 
@@ -87,5 +93,33 @@ impl SphereCollider {
     {
         self.gizmo_color = value;
         self.base_mut().update_gizmos();
+    }
+
+    #[func]
+    pub fn add_collision_filter(&mut self, index: u8, is_layer: bool) {
+        if is_layer {
+            self.collision_layer |= 1 << index;
+        }else {
+            self.collision_mask |= 1 << index;
+        }
+    }
+
+    #[func]
+    pub fn remove_collision_filer(&mut self, index: u8, is_layer: bool) {
+        if is_layer {
+            self.collision_layer &= !(1 << index)
+        }else {
+            self.collision_mask &= !(1 << index)
+        }
+    }
+
+    #[func]
+    pub fn is_mask_set(&self, index: u8) -> bool {
+        (self.collision_mask & (1 << index)) != 0
+    }
+
+    #[func]
+    pub fn is_layer_set(&self, index: u8) -> bool {
+        (self.collision_layer & (1 << index)) != 0
     }
 }
