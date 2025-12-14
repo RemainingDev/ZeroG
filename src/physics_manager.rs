@@ -22,6 +22,8 @@ pub struct PhysicsManager {
     grid: Grid,
     #[var]
     use_spatial_partitioning: bool,
+    #[var]
+    automatic_registering: bool,
 }
 
 #[godot_api]

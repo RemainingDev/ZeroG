@@ -41,13 +41,13 @@ impl INode3D for PhysicsObject {
     }
 
     fn on_notification(&mut self, notification: Node3DNotification) {
+        let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
 
-        if notification == Node3DNotification::ENTER_TREE {
+        if manager.bind().get_automatic_registering() && notification == Node3DNotification::ENTER_TREE {
             self.register_to_manager();
         }
 
         if notification == Node3DNotification::PREDELETE {
-            let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
             manager.bind_mut().remove(self.id.clone());
         }
     }
@@ -91,7 +91,8 @@ impl PhysicsObject {
         self.mass = value;
         self.inv_mass = if self.mass > 0.0 { 1.0 / self.mass } else { 0.0 }
     }
-
+    
+    #[func]
     fn register_to_manager(&mut self) {
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
         self.id = manager.bind_mut().add_physics_object(self.to_gd());
