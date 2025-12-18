@@ -27,6 +27,10 @@ impl INode for AimHelper {
 impl AimHelper {
     #[func]
     pub fn get_direction_hill_climb(&self, target_path: Vec<Vector3>, shoot_pos: Vector3, iterations: i64, return_threshold: f32, try_threshold: f32) -> Vector3 {
+        if target_path.is_empty() {
+            return Vector3::ZERO;
+        }
+        
         if target_path.len() <= 2 {
             return shoot_pos.direction_to(*target_path.get(0).unwrap());
         }
