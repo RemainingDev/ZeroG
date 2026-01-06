@@ -80,7 +80,10 @@ impl INode3D for SphereCollider {
 impl SphereCollider {
 
     #[signal]
-    pub fn on_collision(other: Gd<SphereCollider>);
+    pub fn on_collision_enter(other: Gd<SphereCollider>);
+
+    #[signal]
+    pub fn on_collision_exit(other: Gd<SphereCollider>);
 
     #[func]
     pub fn set_radius(&mut self, value: f64) {

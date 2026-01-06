@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use godot::obj::WithBaseField;
 use godot::prelude::*;
@@ -7,6 +7,8 @@ use crate::gravity_well::GravityWell;
 use crate::grid::Grid;
 use crate::physics_object::PhysicsObject;
 use crate::sphere_collider::SphereCollider;
+
+type CollisionPair = (u16,u16);
 
 #[derive(GodotClass)]
 #[class(init, base=Node)]
@@ -17,6 +19,7 @@ pub struct PhysicsManager {
     physics_objects: HashMap<u16, Gd<PhysicsObject>>,
     gravity_wells: HashMap<u16, Gd<GravityWell>>,
     collider: HashMap<u16, Gd<SphereCollider>>,
+    active_collisions: HashSet<CollisionPair>,
     to_remove: Vec<u16>,
     id_count: u16,
     grid: Grid,
@@ -212,6 +215,7 @@ impl PhysicsManager {
     }
 
     fn handle_collisions(&mut self) {
+        let mut new_collisions: HashSet<CollisionPair> = HashSet::new();
         for c1 in self.collider.keys().cloned().collect::<Vec<u16>>() {
 
             let collider_to_check: Vec<u16>;
@@ -224,12 +228,14 @@ impl PhysicsManager {
             }
 
             for c2 in collider_to_check {
-                self.handle_single_collision(&c1, &c2);
+                self.handle_single_collision(&c1, &c2, &mut new_collisions);
             }
         }
+        self.handel_signals(&new_collisions);
+        self.active_collisions = new_collisions;
     }
 
-    fn handle_single_collision(&mut self, c1: &u16, c2: &u16) {//86 60
+    fn handle_single_collision(&mut self, c1: &u16, c2: &u16, new_collisions: &mut HashSet<CollisionPair>) {//86 60
         
         if c1 == c2 { return; }
 
@@ -262,8 +268,7 @@ impl PhysicsManager {
         //no overlap, no collision
         if overlap <= 0.0 { return; }
 
-        self.collider.get(c1).unwrap().signals().on_collision().emit(self.collider.get(c2).unwrap());
-        self.collider.get(c2).unwrap().signals().on_collision().emit(self.collider.get(c1).unwrap());
+        new_collisions.insert(PhysicsManager::ordered_pair(*c1, *c2));
 
         if !c1_bind.get_solid() || !c2_bind.get_solid() { return; }
 
@@ -321,6 +326,23 @@ impl PhysicsManager {
 
     }
 
+    fn handel_signals(&self, new_collisions: &HashSet<CollisionPair>) {
+
+        for pair in new_collisions.difference(&self.active_collisions) {
+            self.collider.get(&pair.0).unwrap().signals().on_collision_enter().emit(self.collider.get(&pair.1).unwrap());
+            self.collider.get(&pair.1).unwrap().signals().on_collision_enter().emit(self.collider.get(&pair.0).unwrap());
+        }
+        for pair in self.active_collisions.difference(new_collisions) {
+            self.collider.get(&pair.0).unwrap().signals().on_collision_exit().emit(self.collider.get(&pair.1).unwrap());
+            self.collider.get(&pair.1).unwrap().signals().on_collision_exit().emit(self.collider.get(&pair.0).unwrap());
+        }
+    }
+
+    #[inline]
+    pub fn ordered_pair(a: u16, b: u16) -> CollisionPair {
+        if a < b {(a,b)} else {(b,a)}
+    }
+
     #[inline]
     pub fn can_collide_with(a_layer: u32, a_mask: u32, b_layer: u32, b_mask: u32) -> bool {
         (a_layer & b_mask) != 0 &&
@@ -350,9 +372,9 @@ impl PhysicsManager {
     pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> u16 {
         self.id_count += 1;
         if self.use_spatial_partitioning {
-            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.id_count);
+            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.collider.len() as u16);
         }
-        self.collider.insert(self.id_count, sphere_coll);
+        self.collider.insert(self.collider.len() as u16, sphere_coll);
         self.id_count
     }
 }
