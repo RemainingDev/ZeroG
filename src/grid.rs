@@ -81,11 +81,19 @@ impl Grid {
             
             let cell = self.cells.get_mut(&cell_id).unwrap();
             cell.remove_collider(&id);
-
             if cell.is_empty() {
                 self.remove_cell(cell_id);
             }
         }
+    }
+
+    pub fn is_collider_in_grid(&self, id: u16) -> bool {
+        for cell in &self.cells {
+            if cell.1.colliders.contains(&id) {
+                return true;
+            }
+        }
+        return false;
     }
 
     pub fn find_cell_of_collider(&self, id: u16) -> Option<Vector3i> {

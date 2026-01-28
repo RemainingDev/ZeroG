@@ -25,8 +25,6 @@ pub struct PhysicsManager {
     grid: Grid,
     #[var]
     use_spatial_partitioning: bool,
-    #[var]
-    automatic_registering: bool,
 }
 
 #[godot_api]
@@ -231,11 +229,11 @@ impl PhysicsManager {
                 self.handle_single_collision(&c1, &c2, &mut new_collisions);
             }
         }
-        self.handel_signals(&new_collisions);
+        self.handle_signals(&new_collisions);
         self.active_collisions = new_collisions;
     }
 
-    fn handle_single_collision(&mut self, c1: &u16, c2: &u16, new_collisions: &mut HashSet<CollisionPair>) {//86 60
+    fn handle_single_collision(&mut self, c1: &u16, c2: &u16, new_collisions: &mut HashSet<CollisionPair>) {
         
         if c1 == c2 { return; }
 
@@ -326,15 +324,20 @@ impl PhysicsManager {
 
     }
 
-    fn handel_signals(&self, new_collisions: &HashSet<CollisionPair>) {
+    fn handle_signals(&self, new_collisions: &HashSet<CollisionPair>) {
 
         for pair in new_collisions.difference(&self.active_collisions) {
-            self.collider.get(&pair.0).unwrap().signals().on_collision_enter().emit(self.collider.get(&pair.1).unwrap());
-            self.collider.get(&pair.1).unwrap().signals().on_collision_enter().emit(self.collider.get(&pair.0).unwrap());
+            if let Some(pair_0) = self.collider.get(&pair.0) && let Some(pair_1) = self.collider.get(&pair.1) {
+                pair_0.signals().on_collision_enter().emit(pair_1);
+                pair_1.signals().on_collision_enter().emit(pair_0);
+            }
         }
+
         for pair in self.active_collisions.difference(new_collisions) {
-            self.collider.get(&pair.0).unwrap().signals().on_collision_exit().emit(self.collider.get(&pair.1).unwrap());
-            self.collider.get(&pair.1).unwrap().signals().on_collision_exit().emit(self.collider.get(&pair.0).unwrap());
+            if let Some(pair_0) = self.collider.get(&pair.0) && let Some(pair_1) = self.collider.get(&pair.1) {
+                pair_0.signals().on_collision_exit().emit(pair_1);
+                pair_1.signals().on_collision_exit().emit(pair_0);
+            }
         }
     }
 
@@ -359,7 +362,6 @@ impl PhysicsManager {
         if self.collider.contains_key(&id_to_remove) {
             self.grid.remove_collider(id_to_remove);
         }
-
         self.to_remove.push(id_to_remove);
     }
 
@@ -372,9 +374,9 @@ impl PhysicsManager {
     pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> u16 {
         self.id_count += 1;
         if self.use_spatial_partitioning {
-            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.collider.len() as u16);
+            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.id_count);
         }
-        self.collider.insert(self.collider.len() as u16, sphere_coll);
+        self.collider.insert(self.id_count, sphere_coll);
         self.id_count
     }
 }

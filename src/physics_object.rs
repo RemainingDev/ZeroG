@@ -43,7 +43,7 @@ impl INode3D for PhysicsObject {
     fn on_notification(&mut self, notification: Node3DNotification) {
         let mut manager: Gd<PhysicsManager> = Engine::singleton().get_singleton(&StringName::from("PhysicsManager")).unwrap().cast::<PhysicsManager>();
 
-        if manager.bind().get_automatic_registering() && notification == Node3DNotification::ENTER_TREE {
+        if notification == Node3DNotification::ENTER_TREE {
             self.register_to_manager();
         }
 
