@@ -2,7 +2,6 @@ use std::collections::{HashMap, HashSet};
 
 use godot::classes::class_macros::private::virtuals::Os::{Vector3, Vector3i};
 
-
 pub struct Grid {
     cell_size: f32,
     cells: HashMap<Vector3i, Cell>,
@@ -14,6 +13,10 @@ impl Grid {
             cell_size,
             cells: HashMap::new(),
         }
+    }
+
+    pub fn get_cell_size(&self) -> f32 {
+        self.cell_size
     }
 
     fn get_cell_from_pos(&self, position: Vector3) -> (Option<&Cell>, Vector3i) {

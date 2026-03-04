@@ -30,7 +30,6 @@ pub struct PhysicsObject {
     z_axis: bool,
     pub id: u16,
     pub collider_id: Option<u16>
-    //Axis lock missing
 }
 
 #[godot_api]

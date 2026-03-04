@@ -21,6 +21,7 @@ pub struct PhysicsManager {
     collider: HashMap<u16, Gd<SphereCollider>>,
     active_collisions: HashSet<CollisionPair>,
     to_remove: Vec<u16>,
+    big_colliders: Vec<u16>,
     id_count: u16,
     grid: Grid,
     #[var]
@@ -189,7 +190,13 @@ impl PhysicsManager {
     fn start_spatial_partitioning(&mut self, cell_size: f32) {
         self.grid = Grid::new(cell_size);
         for collider in &self.collider {
-            self.grid.add_collider(collider.1.get_global_position(), *collider.0);
+            let s = collider.1.get_scale();
+            let max_scale = s.x.max(s.y).max(s.z);
+            if max_scale <= self.grid.get_cell_size() {
+                self.grid.add_collider(collider.1.get_global_position(), *collider.0);
+            }else {
+                self.big_colliders.push(*collider.0);
+            }
         }
         self.use_spatial_partitioning = true
     }
@@ -199,7 +206,6 @@ impl PhysicsManager {
             self.physics_objects.remove(id);
             self.gravity_wells.remove(id);
             self.collider.remove(id);
-            println!("removed object: {}", id);
         }
         self.to_remove.clear();
     }
@@ -216,10 +222,11 @@ impl PhysicsManager {
         let mut new_collisions: HashSet<CollisionPair> = HashSet::new();
         for c1 in self.collider.keys().cloned().collect::<Vec<u16>>() {
 
-            let collider_to_check: Vec<u16>;
+            let mut collider_to_check: Vec<u16>;
 
             if self.use_spatial_partitioning {
                 collider_to_check = self.grid.get_colliders_from_position(self.collider.get(&c1).unwrap().get_global_position());
+                collider_to_check.append(&mut self.big_colliders.clone());
             }
             else {
                 collider_to_check = self.collider.keys().cloned().collect();
@@ -373,8 +380,14 @@ impl PhysicsManager {
 
     pub fn add_sphere_collider(&mut self, sphere_coll: Gd<SphereCollider>) -> u16 {
         self.id_count += 1;
-        if self.use_spatial_partitioning {
-            self.grid.add_collider(sphere_coll.get_global_position().clone(), self.id_count);
+        if self.use_spatial_partitioning{
+            let s = sphere_coll.get_scale();
+            let max_scale = s.x.max(s.y).max(s.z);
+            if max_scale <= self.grid.get_cell_size() {
+                self.grid.add_collider(sphere_coll.get_global_position().clone(), self.id_count);
+            }else {
+                self.big_colliders.push(self.id_count);
+            }
         }
         self.collider.insert(self.id_count, sphere_coll);
         self.id_count
