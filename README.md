@@ -3,6 +3,8 @@ A **very** simplistic Physics Engine for Godot, mainly made for the game Vector 
 
 ## Setup
 
+- Clone Repo
+- Compile with ```cargo build --release```
 - Add ZeroG.dll and/or ZeroG.so in the Godot Project.
 - add a ZeroG.gdextension file to your Godot Project.
 
